@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, monospace;
 
@@ -36,6 +37,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-canvas: #111113;
   --dot-grid: #25252a;
   --ink-primary: #f4f4f2;

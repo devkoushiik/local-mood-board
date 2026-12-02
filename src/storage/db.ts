@@ -5,6 +5,44 @@ const DB_VERSION = 1;
 const STORE_ITEMS = 'items';
 const STORE_BLOBS = 'blobs';
 const STORE_META = 'meta';
+const THEME_STORAGE_KEY = 'tempmodeboard-theme';
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'light' || value === 'dark';
+}
+
+export function getCachedTheme(): ThemeMode | null {
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return isThemeMode(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function cacheTheme(theme: ThemeMode): void {
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage failures in restricted contexts
+  }
+}
+
+export function getInitialTheme(): ThemeMode {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (isThemeMode(attr)) return attr;
+  }
+  const cached = typeof window !== 'undefined' ? getCachedTheme() : null;
+  if (cached) return cached;
+  if (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  ) {
+    return 'dark';
+  }
+  return 'light';
+}
 
 interface StoredBlobRecord {
   id: string;
@@ -105,11 +143,16 @@ export async function loadBoard(): Promise<LoadedBoardData> {
       void deleteOrphanedBlobs(orphanedBlobIds);
     }
 
+    const storedTheme = isThemeMode(themeMeta?.value) ? themeMeta.value : null;
+    if (storedTheme) {
+      cacheTheme(storedTheme);
+    }
+
     return {
       items,
       blobs,
       viewport: (viewportMeta?.value as ViewportState | undefined) ?? null,
-      theme: (themeMeta?.value as ThemeMode | undefined) ?? null,
+      theme: storedTheme,
       persistenceAvailable: true,
     };
   } catch {
@@ -175,6 +218,7 @@ export async function saveViewport(viewport: ViewportState): Promise<void> {
 }
 
 export async function saveTheme(theme: ThemeMode): Promise<void> {
+  cacheTheme(theme);
   try {
     const db = await openDB();
     const tx = db.transaction(STORE_META, 'readwrite');

@@ -17,6 +17,7 @@ import {
 } from './engine/renderer';
 import {
   clearBoardStorage,
+  getInitialTheme,
   loadBoard,
   saveBlob,
   saveItemsSnapshot,
@@ -98,8 +99,9 @@ export function App() {
   const hoveredHandleRef = useRef<HandlePosition | null>(null);
   const marqueeRef = useRef<Rect | null>(null);
   const interactionRef = useRef<InteractionState>({ type: 'none' });
+  const initialTheme = getInitialTheme();
   const spacePressedRef = useRef(false);
-  const themeRef = useRef<ThemeMode>('light');
+  const themeRef = useRef<ThemeMode>(initialTheme);
   const toolRef = useRef<ToolMode>('select');
   const lastPointerScreenRef = useRef<Point | null>(null);
   const pasteCascadeRef = useRef<{ x: number; y: number; count: number }>({
@@ -124,7 +126,7 @@ export function App() {
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight : 720,
   });
-  const [theme, setTheme] = useState<ThemeMode>('light');
+  const [theme, setTheme] = useState<ThemeMode>(initialTheme);
   const [tool, setTool] = useState<ToolMode>('select');
   const [isInteracting, setIsInteracting] = useState(false);
   const [isDraggingFileOver, setIsDraggingFileOver] = useState(false);
@@ -260,15 +262,12 @@ export function App() {
       const data = await loadBoard();
       if (!active) return;
 
-      const resolvedTheme: ThemeMode =
-        data.theme ??
-        (window.matchMedia?.('(prefers-color-scheme: dark)').matches
-          ? 'dark'
-          : 'light');
+      const resolvedTheme: ThemeMode = data.theme ?? getInitialTheme();
 
       themeRef.current = resolvedTheme;
       setTheme(resolvedTheme);
       document.documentElement.setAttribute('data-theme', resolvedTheme);
+      document.documentElement.style.colorScheme = resolvedTheme;
 
       blobsRef.current = data.blobs;
 
@@ -334,14 +333,14 @@ export function App() {
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       setCanvasSize({ width, height });
-      scheduleDraw();
+      drawNow();
     };
 
     updateSize();
     const observer = new ResizeObserver(updateSize);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [scheduleDraw]);
+  }, [drawNow]);
 
   // Add pasted / dropped / uploaded image files onto canvas
   const addImageFiles = useCallback(
@@ -591,6 +590,7 @@ export function App() {
     themeRef.current = next;
     setTheme(next);
     document.documentElement.setAttribute('data-theme', next);
+    document.documentElement.style.colorScheme = next;
     void saveTheme(next);
     scheduleDraw();
   }, [scheduleDraw]);
